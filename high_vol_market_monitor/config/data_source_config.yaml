@@ -1,0 +1,38 @@
+# ============================================================
+# Data Source Configuration
+# ============================================================
+
+active_provider: mock
+
+providers:
+  mock:
+    type: market_monitor.data.mock_provider.MockProvider
+    params:
+      start_date: "2019-01-01"
+      end_date: "2025-12-31"
+      seed: 42
+
+  csv:
+    type: market_monitor.data.csv_provider.CSVProvider
+    params:
+      data_dir: data/raw
+      file_pattern: "{symbol}.csv"
+
+  emquant:
+    type: market_monitor.data.emquant_provider.EmQuantProvider
+    params:
+      username: "${EMQUANT_USERNAME}"       # 东方财富 Choice 账号
+      password: "${EMQUANT_PASSWORD}"       # 东方财富 Choice 密码
+      python3_dir: ""                       # EmQuantAPI python3 目录路径（如已安装到系统路径则留空）
+
+  wind:
+    type: market_monitor.data.wind_provider.WindProvider
+    params:
+      # 未来接入时填写
+      pass
+
+storage:
+  format: parquet
+  raw_dir: data/raw
+  processed_dir: data/processed
+  indicators_dir: data/indicators

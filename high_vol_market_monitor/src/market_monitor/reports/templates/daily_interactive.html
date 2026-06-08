@@ -1,0 +1,288 @@
+{% extends "base.html" %}
+{% block title %}Daily Report {{ date_str }} — HV Monitor{% endblock %}
+
+{% block content %}
+<h2 style="font-size:22px;color:#f0f6fc;margin-bottom:20px;">
+  Daily High-Vol Asset Monitor
+  <span style="color:#58a6ff;font-weight:400;font-size:16px;margin-left:12px;">{{ date_str }}</span>
+</h2>
+
+<!-- ═══ Gauges ═══ -->
+<div class="gauge-row">
+  <div class="gauge-card">
+    <div class="gauge-chart" id="gauge-risk"></div>
+    <div class="gauge-label">Risk Appetite</div>
+    <div class="gauge-sublabel">{{ scores.risk_appetite.label }}</div>
+  </div>
+  <div class="gauge-card">
+    <div class="gauge-chart" id="gauge-commodity"></div>
+    <div class="gauge-label">Commodity Cycle</div>
+    <div class="gauge-sublabel">{{ scores.commodity_cycle.label }}</div>
+  </div>
+  <div class="gauge-card">
+    <div class="gauge-chart" id="gauge-equity"></div>
+    <div class="gauge-label">Equity Sentiment</div>
+    <div class="gauge-sublabel">{{ scores.equity_sentiment.label }}</div>
+  </div>
+  <div class="gauge-card">
+    <div class="gauge-chart" id="gauge-volatility"></div>
+    <div class="gauge-label">Volatility Stress</div>
+    <div class="gauge-sublabel">{{ scores.volatility_stress.label }}</div>
+  </div>
+</div>
+
+<!-- ═══ Status Badge ═══ -->
+<div class="status-row">
+  {% set ra = scores.risk_appetite.value %}
+  {% set es = scores.equity_sentiment.value %}
+  {% set vs = scores.volatility_stress.value %}
+  {% if ra >= 1 and es >= 1 and vs <= 0 %}
+    <span class="status-badge badge-risk-on">Consistent Risk-on</span>
+  {% elif ra <= -1 and es <= -1 and vs >= 1 %}
+    <span class="status-badge badge-risk-off">Consistent Risk-off</span>
+  {% elif (ra >= 1 and es <= -1) or (ra <= -1 and es >= 1) %}
+    <span class="status-badge badge-mixed">分化格局</span>
+  {% elif ra >= 1 or es >= 1 %}
+    <span class="status-badge badge-risk-on">Partial Risk-on</span>
+  {% elif ra <= -1 or es <= -1 %}
+    <span class="status-badge badge-risk-off">Partial Risk-off</span>
+  {% else %}
+    <span class="status-badge badge-mixed">信号混合</span>
+  {% endif %}
+</div>
+
+<!-- ═══ KPI Strip ═══ -->
+<div class="kpi-strip">
+  <div class="kpi-card">
+    <div class="kpi-label">VIX</div>
+    <div class="kpi-value {% if volatility.vix_level_float > 30 %}c-red{% elif volatility.vix_level_float > 20 %}c-yellow{% else %}c-green{% endif %}">{{ volatility.vix_level }}</div>
+    <div class="kpi-sub">5D Chg: {{ volatility.vix_change_5d }}</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">CSI 300</div>
+    <div class="kpi-value {% if equity[0].ret > 0 %}c-green{% elif equity[0].ret < 0 %}c-red{% else %}c-gray{% endif %}">{{ equity[0].ret_str }}</div>
+    <div class="kpi-sub">20D Return</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">GOLD 黄金</div>
+    <div class="kpi-value {% if commodity[0].ret > 0 %}c-green{% elif commodity[0].ret < 0 %}c-red{% else %}c-gray{% endif %}">{{ commodity[0].ret_str }}</div>
+    <div class="kpi-sub">20D Return</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">DXY 美元指数</div>
+    <div class="kpi-value {% if dxy_ret > 0 %}c-green{% elif dxy_ret < 0 %}c-red{% else %}c-gray{% endif %}">{{ dxy_ret_str }}</div>
+    <div class="kpi-sub">20D Return</div>
+  </div>
+</div>
+
+<!-- ═══ Narrative ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">1</span> 今日市场主线</div>
+  {% set avg_tone = (scores.risk_appetite.value + scores.equity_sentiment.value) / 2 %}
+  <div class="narrative-card" style="border-left-color:{% if avg_tone > 0.5 %}#3fb950{% elif avg_tone < -0.5 %}#f85149{% else %}#8b949e{% endif %};">
+    {{ narrative }}
+  </div>
+</div>
+
+<!-- ═══ Score Table ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">2</span> 核心评分表</div>
+  <table class="score-tbl">
+    <thead><tr><th style="width:22%">维度</th><th style="width:12%">分数</th><th>解读</th></tr></thead>
+    <tbody>
+      {% for key, sc in scores.items() %}
+      <tr>
+        <td style="font-weight:600;color:#e1e4e8;">
+          {% if key == 'risk_appetite' %}Risk Appetite<br><span style="font-weight:400;color:#8b949e;font-size:12px">风险偏好</span>
+          {% elif key == 'commodity_cycle' %}Commodity Cycle<br><span style="font-weight:400;color:#8b949e;font-size:12px">商品周期</span>
+          {% elif key == 'equity_sentiment' %}Equity Sentiment<br><span style="font-weight:400;color:#8b949e;font-size:12px">股市情绪</span>
+          {% elif key == 'volatility_stress' %}Volatility Stress<br><span style="font-weight:400;color:#8b949e;font-size:12px">波动率压力</span>
+          {% endif %}
+        </td>
+        <td>
+          <span class="score-num {% if sc.value >= 2 %}c-green{% elif sc.value == 1 %}c-green-light{% elif sc.value == 0 %}c-gray{% elif sc.value == -1 %}c-red-light{% else %}c-red{% endif %}">
+            {{ '%+d' | format(sc.value) }}
+          </span>
+        </td>
+        <td class="score-desc">{{ sc.label }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══ Heatmap ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">3</span> 跨资产热力图</div>
+  <div class="heatmap-chart" id="heatmap-chart"></div>
+</div>
+
+<!-- ═══ Anomaly Alerts ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">4</span> 异动预警</div>
+  {% if anomalies %}
+    {% set alerts = anomalies | selectattr('severity', 'equalto', 'alert') | list %}
+    {% set warnings = anomalies | selectattr('severity', 'equalto', 'warning') | list %}
+    {% if alerts %}
+    <div class="mb-12">
+      {% for a in alerts %}
+      <div class="alert-card">
+        <span class="alert-icon">
+          {% if a.anomaly_type == 'new_high' %}&#x1F4C8;{% elif a.anomaly_type == 'new_low' %}&#x1F4C9;{% elif a.anomaly_type == 'vix_spike' %}&#x26A0;{% else %}&#x1F6A8;{% endif %}
+        </span>
+        <div><div class="alert-severity">ALERT</div><div class="alert-text"><strong>{{ a.asset_name }}</strong> {{ a.description }}</div></div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if warnings %}
+    <div>
+      {% for a in warnings %}
+      <div class="warning-item">
+        <span class="warn-icon">
+          {% if a.anomaly_type == 'new_high' %}&#x2197;{% elif a.anomaly_type == 'new_low' %}&#x2198;{% elif a.anomaly_type == 'volume_spike' %}&#x1F4CA;{% else %}&#x26A0;{% endif %}
+        </span>
+        <div class="warn-text"><strong>{{ a.asset_name }}</strong> {{ a.description }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  {% else %}
+    <div class="no-anomaly">今日无显著异动。</div>
+  {% endif %}
+</div>
+
+<!-- ═══ Commodity ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">5</span> 商品市场</div>
+  <table class="data-tbl">
+    <thead><tr><th>品种</th><th>指标</th><th>数值</th></tr></thead>
+    <tbody>
+      {% for item in commodity %}
+      <tr>
+        <td style="font-weight:500;color:#e1e4e8">{{ item.name }}</td>
+        <td>{{ item.desc }}</td>
+        <td class="{{ item.color }}" style="font-weight:600;font-size:15px">{{ item.ret_str }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══ Equity ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">6</span> 股市风险偏好</div>
+  <table class="data-tbl">
+    <thead><tr><th>指数</th><th>20日收益</th></tr></thead>
+    <tbody>
+      {% for item in equity %}
+      <tr>
+        <td style="font-weight:500;color:#e1e4e8">{{ item.name }}</td>
+        <td class="{{ item.color }}" style="font-weight:600;font-size:15px">{{ item.ret_str }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══ Volatility ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">7</span> 波动率与期权状态</div>
+  <table class="data-tbl">
+    <thead><tr><th>指标</th><th>当前值</th><th>5日变化</th></tr></thead>
+    <tbody>
+      <tr><td style="font-weight:500;color:#e1e4e8">VIX</td><td>{{ volatility.vix_level }}</td><td style="{% if volatility.vix_change_5d_float > 0 %}color:#f85149{% elif volatility.vix_change_5d_float < 0 %}color:#3fb950{% else %}color:#8b949e{% endif %}">{{ volatility.vix_change_5d }}</td></tr>
+      <tr><td style="font-weight:500;color:#e1e4e8">中国期权IV</td><td>{{ volatility.china_iv }}</td><td style="{% if volatility.china_iv_change_5d_float > 0 %}color:#f85149{% elif volatility.china_iv_change_5d_float < 0 %}color:#3fb950{% else %}color:#8b949e{% endif %}">{{ volatility.china_iv_change_5d }}</td></tr>
+      <tr><td style="font-weight:500;color:#e1e4e8">商品期权IV</td><td>{{ volatility.commodity_iv }}</td><td style="{% if volatility.commodity_iv_change_5d_float > 0 %}color:#f85149{% elif volatility.commodity_iv_change_5d_float < 0 %}color:#3fb950{% else %}color:#8b949e{% endif %}">{{ volatility.commodity_iv_change_5d }}</td></tr>
+      <tr><td style="font-weight:500;color:#e1e4e8">股指已实现波动率分位</td><td colspan="2">{{ volatility.equity_rv_pct }}</td></tr>
+      <tr><td style="font-weight:500;color:#e1e4e8">商品已实现波动率分位</td><td colspan="2">{{ volatility.commodity_rv_pct }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══ Cross-Asset ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">8</span> 跨资产一致性判断</div>
+  <div class="cross-card">{{ cross_asset }}</div>
+  {% if sector_summary %}
+  <div class="mt-16">
+    <table class="data-tbl" id="sector-tbl">
+      <thead><tr><th>板块</th><th>平均收益</th><th>上涨占比</th><th>品种数</th></tr></thead>
+      <tbody>
+        {% for sec in sector_summary %}
+        <tr>
+          <td style="font-weight:500;color:#e1e4e8">{{ sec.sector }}</td>
+          <td class="{{ sec.ret_color }}" style="font-weight:600">{{ sec.avg_return_str }}</td>
+          <td>{{ sec.breadth_str }}</td>
+          <td>{{ sec.count }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+
+<!-- ═══ Trend ═══ -->
+{% if trend_data %}
+<div class="section">
+  <div class="section-title"><span class="num">9</span> 评分趋势</div>
+  <table class="trend-tbl">
+    <thead><tr><th>日期</th><th>Risk Appetite</th><th>Commodity</th><th>Equity</th><th>Volatility</th></tr></thead>
+    <tbody>
+      {% for row in trend_data %}
+      <tr>
+        <td>{{ row.date }}</td>
+        {% for col in ['risk_appetite', 'commodity_cycle', 'equity_sentiment', 'volatility_stress'] %}
+        <td>
+          <span style="font-weight:700;font-size:16px;{% if row[col] >= 2 %}color:#3fb950{% elif row[col] == 1 %}color:#56d364{% elif row[col] == 0 %}color:#8b949e{% elif row[col] == -1 %}color:#ff7b72{% else %}color:#f85149{% endif %}">{{ '%+d' | format(row[col]) }}</span>
+          {% if row.trend %}<span class="trend-arrow {% if row.trend[col] == '上升' %}trend-up{% elif row.trend[col] == '下降' %}trend-down{% else %}trend-flat{% endif %}">{% if row.trend[col] == '上升' %}&#x25B2;{% elif row.trend[col] == '下降' %}&#x25BC;{% else %}&#x25CF;{% endif %}</span>{% endif %}
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+<!-- ═══ Watchlist ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">{% if trend_data %}10{% else %}9{% endif %}</span> 明日关注变量</div>
+  {% for item in watchlist_items %}
+  <div class="watch-item">
+    <span class="watch-tag {% if item.type == 'data' %}tag-data{% elif item.type == 'tech' %}tag-tech{% elif item.type == 'risk' %}tag-risk{% else %}tag-general{% endif %}">
+      {% if item.type == 'data' %}[数据]{% elif item.type == 'tech' %}[技术]{% elif item.type == 'risk' %}[风险]{% else %}[关注]{% endif %}
+    </span>
+    {{ item.text }}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    createGaugeChart('gauge-risk', {{ scores.risk_appetite.value }}, '');
+    createGaugeChart('gauge-commodity', {{ scores.commodity_cycle.value }}, '');
+    createGaugeChart('gauge-equity', {{ scores.equity_sentiment.value }}, '');
+    createGaugeChart('gauge-volatility', {{ scores.volatility_stress.value }}, '');
+
+    var heatmapData = {{ heatmap_data | tojson }};
+    createHeatmapChart('heatmap-chart', heatmapData);
+
+    makeSortable('sector-tbl');
+
+    window.addEventListener('resize', function() {
+        document.querySelectorAll('[id]').forEach(function(el) {
+            var instance = echarts.getInstanceByDom(el);
+            if (instance) instance.resize();
+        });
+    });
+})();
+
+initDatePicker(function(dateStr) {
+    window.location.href = '/daily/' + dateStr;
+});
+</script>
+{% endblock %}

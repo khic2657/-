@@ -1,0 +1,35 @@
+# ============================================================
+# Indicator Configuration
+# ============================================================
+
+returns:
+  windows: [1, 5, 20, 60]
+  ytd_enabled: true
+
+volatility:
+  windows: [20, 60]
+  annualization_factor: 252
+  percentile_lookback: 252
+
+trend:
+  ma_windows: [20, 60]
+  momentum_windows: [20, 60, 120]
+
+anomaly:
+  zscore_lookback: 60
+  volume_zscore_lookback: 20
+  large_move_threshold: 2.0  # standard deviations
+  new_high_low_window: 20
+
+cross_asset:
+  pairs:
+    - [commodity_avg, equity_avg]
+    - [GOLD, equity_avg]
+    - [WTI, equity_avg]
+    - [CU, black_avg]
+    - [industrial_metals_avg, black_avg]
+    - [china_equity_avg, us_equity_avg]
+
+options:
+  volatility_indices: [VIX, CHINA_OPTION_IV, COMMODITY_OPTION_IV]
+  stress_zscore_threshold: 1.5

@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Daily Market Monitor - {{ date_str }}</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif;background:#0f1117;color:#e1e4e8;line-height:1.6;padding:20px;-webkit-font-smoothing:antialiased}
+.container{max-width:1200px;margin:0 auto}
+.c-green{color:#3fb950}.c-green-light{color:#56d364}.c-red{color:#f85149}.c-red-light{color:#ff7b72}.c-gray{color:#8b949e}.c-blue{color:#58a6ff}.c-yellow{color:#d29922}.c-white{color:#f0f6fc}
+.bg-strong-up{background:#1a7f37;color:#fff}.bg-mid-up{background:#238636;color:#fff}.bg-weak-up{background:rgba(46,160,67,0.5);color:#c9d1d9}.bg-weak-down{background:rgba(218,54,51,0.5);color:#c9d1d9}.bg-mid-down{background:#da3633;color:#fff}.bg-strong-down{background:#b62324;color:#fff}.bg-neutral-cell{background:#21262d;color:#8b949e}
+.header{text-align:center;padding:32px 0 24px;border-bottom:1px solid #21262d;margin-bottom:28px}
+.header h1{font-size:26px;color:#f0f6fc;font-weight:700;letter-spacing:1px}
+.header .subtitle{font-size:14px;color:#8b949e;margin-top:6px}
+.header .date-line{font-size:15px;color:#58a6ff;margin-top:10px;font-weight:500}
+.section{background:#161b22;border:1px solid #21262d;border-radius:8px;padding:24px;margin-bottom:20px}
+.section-title{font-size:17px;color:#f0f6fc;font-weight:600;margin-bottom:18px;padding-bottom:10px;border-bottom:1px solid #21262d;display:flex;align-items:center;gap:8px}
+.section-title .num{display:inline-block;background:#21262d;color:#58a6ff;font-size:12px;font-weight:700;width:24px;height:24px;line-height:24px;text-align:center;border-radius:4px}
+.gauge-row{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;margin-bottom:28px}
+.gauge-card{background:#0d1117;border:1px solid #21262d;border-radius:12px;padding:22px 16px 16px;text-align:center;flex:1 1 220px;max-width:270px;min-width:200px;transition:box-shadow 0.2s ease}
+.gauge-card:hover{border-color:#30363d}
+.gauge-wrap{position:relative;width:150px;height:76px;margin:0 auto 12px;overflow:hidden}
+.gauge-arc{width:150px;height:150px;border-radius:50%;position:absolute;top:0;left:0}
+.gauge-ticks{position:absolute;width:150px;height:150px;top:0;left:0;z-index:1}
+.gauge-mask{position:absolute;width:114px;height:114px;background:#0d1117;border-radius:50%;top:0;left:18px;z-index:2}
+.gauge-value{position:absolute;bottom:2px;left:0;right:0;text-align:center;z-index:3;font-size:48px;font-weight:800;line-height:1}
+.gauge-label{font-size:13px;color:#c9d1d9;margin-top:6px;font-weight:500}
+.gauge-sublabel{font-size:11px;color:#6e7681;margin-top:3px;line-height:1.4}
+.gauge-pos2 .gauge-value{color:#3fb950;text-shadow:0 0 24px rgba(63,185,80,0.5)}.gauge-pos2{box-shadow:inset 0 0 24px rgba(63,185,80,0.08)}
+.gauge-pos1 .gauge-value{color:#56d364}.gauge-zero .gauge-value{color:#8b949e}.gauge-neg1 .gauge-value{color:#ff7b72}
+.gauge-neg2 .gauge-value{color:#f85149;text-shadow:0 0 24px rgba(248,81,73,0.5)}.gauge-neg2{box-shadow:inset 0 0 24px rgba(248,81,73,0.08)}
+.status-row{display:flex;justify-content:center;gap:16px;margin-bottom:28px;flex-wrap:wrap}
+.status-badge{display:inline-block;padding:12px 32px;border-radius:24px;font-size:18px;font-weight:700;letter-spacing:0.8px}
+.badge-risk-on{background:rgba(63,185,80,0.18);color:#3fb950;border:1px solid rgba(63,185,80,0.35);box-shadow:0 0 20px rgba(63,185,80,0.12)}
+.badge-risk-off{background:rgba(248,81,73,0.18);color:#f85149;border:1px solid rgba(248,81,73,0.35);box-shadow:0 0 20px rgba(248,81,73,0.12)}
+.badge-mixed{background:rgba(139,148,158,0.18);color:#8b949e;border:1px solid rgba(139,148,158,0.35)}
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:4px}
+.kpi-card{background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:16px 14px;text-align:center;border-top:3px solid #21262d}
+.kpi-label{font-size:12px;color:#8b949e;text-transform:uppercase;letter-spacing:0.8px;font-weight:600}
+.kpi-value{font-size:24px;font-weight:700;margin:6px 0 4px;line-height:1.2}
+.kpi-sub{font-size:12px;color:#8b949e}.kpi-sub .kpi-chg{font-weight:600}
+.narrative-card{background:#0d1117;padding:18px 20px;border-radius:6px;font-size:15px;line-height:1.8;color:#c9d1d9;border-left:3px solid #58a6ff}
+.score-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.score-card{background:#0d1117;border:1px solid #21262d;border-radius:10px;padding:20px 16px 16px;text-align:center}
+.score-card-num{font-size:48px;font-weight:800;line-height:1;margin-bottom:8px}
+.score-card-label{font-size:13px;font-weight:600;color:#e1e4e8;margin-bottom:2px}
+.score-card-sublabel{font-size:11px;color:#8b949e;margin-bottom:12px}
+.score-card-radar{display:flex;justify-content:center;margin-bottom:12px}
+.score-card-desc{font-size:12px;color:#8b949e;line-height:1.5;margin-bottom:10px;min-height:36px}
+.score-card-trend{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;font-weight:600;padding-top:10px;border-top:1px solid #21262d}
+.score-card-glow-pos2{box-shadow:inset 0 0 20px rgba(63,185,80,0.08);border-color:rgba(63,185,80,0.2)}
+.score-card-glow-neg2{box-shadow:inset 0 0 20px rgba(248,81,73,0.08);border-color:rgba(248,81,73,0.2)}
+.heatmap-sector{margin-top:18px}.heatmap-sector:first-child{margin-top:0}
+.heatmap-group-title{display:flex;align-items:center;gap:8px;font-size:13px;color:#e1e4e8;font-weight:600;letter-spacing:0.5px;padding:10px 0 8px;border-bottom:1px solid #21262d}
+.heatmap-group-title .sector-badge{display:inline-block;background:#21262d;color:#58a6ff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;letter-spacing:0.3px}
+.heatmap-group-title .sector-avg{font-size:12px;font-weight:500;margin-left:auto;padding:2px 8px;border-radius:4px}
+.heatmap-row{display:flex;flex-wrap:wrap;gap:8px;padding:10px 0 6px}
+.heatmap-cell{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:100px;padding:10px 12px;border-radius:6px;font-size:12px;text-align:center;position:relative;transition:transform 0.15s ease;border:1px solid transparent}
+.heatmap-cell.is-best{border-color:rgba(63,185,80,0.6);box-shadow:0 0 8px rgba(63,185,80,0.25)}
+.heatmap-cell.is-worst{border-color:rgba(248,81,73,0.6);box-shadow:0 0 8px rgba(248,81,73,0.25)}
+.heatmap-cell .asset-name{font-weight:600;font-size:12px;line-height:1.3}.heatmap-cell .asset-ret{font-size:14px;font-weight:700;margin-top:3px}
+.heatmap-cell .asset-ret-sub{font-size:10px;font-weight:500;margin-top:1px;opacity:0.8}
+.heatmap-cell .extreme-tag{position:absolute;top:-6px;right:-4px;font-size:9px;font-weight:700;padding:1px 5px;border-radius:3px;line-height:1.4}
+.tag-best{background:#3fb950;color:#fff}.tag-worst{background:#f85149;color:#fff}
+.sector-tbl{width:100%;border-collapse:collapse}
+.sector-tbl th{text-align:left;padding:10px 14px;font-size:11px;color:#8b949e;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid #21262d}
+.sector-tbl td{padding:11px 14px;font-size:13px;border-bottom:1px solid #161b22;color:#c9d1d9;vertical-align:middle}
+.sector-tbl tr:last-child td{border-bottom:none}.sector-tbl .sector-name{font-weight:600;color:#e1e4e8}
+.sector-tbl .breadth-bar{display:inline-block;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.sector-tbl .best-name{color:#3fb950;font-weight:600}.sector-tbl .worst-name{color:#f85149;font-weight:600}
+.alert-card{background:rgba(248,81,73,0.08);border-left:3px solid #f85149;border-radius:0 6px 6px 0;padding:12px 16px;margin-bottom:8px;display:flex;align-items:flex-start;gap:10px}
+.alert-card .alert-icon{font-size:16px;flex-shrink:0;margin-top:2px}.alert-card .alert-text{font-size:14px;color:#c9d1d9;line-height:1.5}
+.alert-card .alert-severity{font-size:11px;color:#f85149;font-weight:600;text-transform:uppercase;letter-spacing:0.5px}
+.warning-item{background:rgba(210,153,34,0.08);border-left:3px solid #d29922;border-radius:0 6px 6px 0;padding:10px 16px;margin-bottom:6px;display:flex;align-items:flex-start;gap:10px}
+.warning-item .warn-icon{font-size:14px;flex-shrink:0;margin-top:2px}.warning-item .warn-text{font-size:13px;color:#c9d1d9;line-height:1.5}
+.no-anomaly{color:#8b949e;font-size:14px;padding:12px 0}
+.data-tbl{width:100%;border-collapse:collapse}
+.data-tbl th{text-align:left;padding:8px 12px;font-size:11px;color:#8b949e;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid #21262d}
+.data-tbl td{padding:9px 12px;font-size:13px;border-bottom:1px solid #161b22;color:#c9d1d9}.data-tbl tr:last-child td{border-bottom:none}
+.cross-card{background:#0d1117;padding:18px 20px;border-radius:6px;border-left:3px solid #d2a8ff;font-size:15px;line-height:1.8;color:#c9d1d9}
+.trend-tbl{width:100%;border-collapse:collapse}
+.trend-tbl th{text-align:center;padding:8px 10px;font-size:11px;color:#8b949e;font-weight:500;text-transform:uppercase;letter-spacing:0.5px;border-bottom:1px solid #21262d}
+.trend-tbl th:first-child{text-align:left}
+.trend-tbl td{padding:9px 10px;font-size:14px;text-align:center;border-bottom:1px solid #161b22;color:#c9d1d9}
+.trend-tbl td:first-child{text-align:left;color:#8b949e;font-size:13px}.trend-tbl tr:last-child td{border-bottom:none}
+.trend-arrow{font-size:14px}.trend-up{color:#3fb950}.trend-down{color:#f85149}.trend-flat{color:#8b949e}
+.watch-tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.tag-data{background:rgba(88,166,255,0.15);color:#58a6ff}.tag-tech{background:rgba(210,153,34,0.15);color:#d29922}.tag-risk{background:rgba(248,81,73,0.15);color:#f85149}.tag-general{background:rgba(139,148,158,0.15);color:#8b949e}
+.watch-item{padding:10px 0;border-bottom:1px solid #161b22;font-size:14px;color:#c9d1d9;line-height:1.6}.watch-item:last-child{border-bottom:none}
+.footer{text-align:center;padding:24px 0 8px;color:#484f58;font-size:11px;border-top:1px solid #21262d;margin-top:24px;line-height:1.8}
+.text-center{text-align:center}.mt-8{margin-top:8px}.mt-12{margin-top:12px}.mt-16{margin-top:16px}.mb-8{margin-bottom:8px}.mb-12{margin-bottom:12px}.mb-16{margin-bottom:16px}
+@media(max-width:768px){body{padding:10px}.gauge-row{gap:10px}.gauge-card{min-width:140px;padding:14px 10px 12px}.gauge-wrap{width:120px;height:62px}.gauge-arc{width:120px;height:120px}.gauge-ticks{width:120px;height:120px}.gauge-mask{width:92px;height:92px;left:14px}.gauge-value{font-size:36px}.kpi-strip{grid-template-columns:repeat(2,1fr)}.kpi-value{font-size:20px}.score-cards{grid-template-columns:repeat(2,1fr)}.score-card-num{font-size:36px}.heatmap-cell{min-width:80px;padding:7px 8px}.heatmap-cell .asset-ret{font-size:13px}.header h1{font-size:20px}.status-badge{font-size:15px;padding:10px 24px}}
+@media(max-width:480px){.gauge-row{flex-direction:column;align-items:center}.gauge-card{max-width:100%;width:100%}.kpi-strip{grid-template-columns:1fr 1fr}.score-cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="header">
+  <h1>DAILY HIGH-VOL ASSET MONITOR</h1>
+  <div class="subtitle">Cross-Asset Market Intelligence</div>
+  <div class="date-line">{{ date_str }}</div>
+</div>
+
+{# ── Gauge macros ───────────────────────────────────────────────────── #}
+{% macro gauge_class(val) %}{%- if val >= 2 -%}gauge-pos2{%- elif val >= 1 -%}gauge-pos1{%- elif val <= -2 -%}gauge-neg2{%- elif val <= -1 -%}gauge-neg1{%- else -%}gauge-zero{%- endif -%}{% endmacro %}
+{% macro gauge_gradient(val) %}{%- set deg = ((val + 2) / 4 * 180) | int -%}{%- if deg <= 0 -%}conic-gradient(from 180deg, #f85149 0deg, #f85149 180deg, transparent 180deg){%- elif deg >= 180 -%}conic-gradient(from 180deg, #3fb950 0deg, #3fb950 180deg, transparent 180deg){%- else -%}conic-gradient(from 180deg, #f85149 0deg, #da3633 {{ (deg * 0.3) | int }}deg, #8b949e {{ (deg * 0.5) | int }}deg, #238636 {{ (deg * 0.8) | int }}deg, #3fb950 {{ deg }}deg, #21262d {{ deg }}deg, #21262d 180deg, transparent 180deg){%- endif -%}{% endmacro %}
+{% macro score_color(val) %}{%- if val >= 2 -%}#3fb950{%- elif val >= 1 -%}#56d364{%- elif val <= -2 -%}#f85149{%- elif val <= -1 -%}#ff7b72{%- else -%}#8b949e{%- endif -%}{% endmacro %}
+
+<div class="gauge-row">
+  {% for key, sc in scores.items() %}
+  <div class="gauge-card {{ gauge_class(sc.value) }}">
+    <div class="gauge-wrap">
+      <div class="gauge-arc" style="background:{{ gauge_gradient(sc.value) }};"></div>
+      <svg class="gauge-ticks" viewBox="0 0 150 150">
+        <path d="M 10 75 A 65 65 0 0 1 140 75" fill="none" stroke="#21262d" stroke-width="10" stroke-linecap="round"/>
+        {%- set deg = ((sc.value + 2) / 4 * 180) | int -%}{%- set r = 65 -%}{%- set cx = 75 -%}{%- set cy = 75 -%}
+        {%- set rad_end = 3.14159 - (deg * 3.14159 / 180) -%}
+        {%- set x2 = cx + r * (rad_end | cos) -%}{%- set y2 = cy - r * (rad_end | sin) -%}
+        {%- if deg > 0 -%}
+        <path d="M 140 75 A 65 65 0 {% if deg > 180 %}1{% else %}0{% endif %} 0 {{ x2 | int }} {{ y2 | int }}" fill="none" stroke="{{ score_color(sc.value) }}" stroke-width="10" stroke-linecap="round" opacity="0.8"/>
+        {%- endif -%}
+        {% for tick_deg in [0, 45, 90, 135, 180] %}
+          {%- set tick_rad = 3.14159 - (tick_deg * 3.14159 / 180) -%}
+          {%- set tx = cx + (r - 8) * (tick_rad | cos) -%}{%- set ty = cy - (r - 8) * (tick_rad | sin) -%}
+          <circle cx="{{ tx | int }}" cy="{{ ty | int }}" r="2" fill="#30363d"/>
+        {% endfor %}
+      </svg>
+      <div class="gauge-mask"></div>
+      <div class="gauge-value">{{ '%+d' | format(sc.value) }}</div>
+    </div>
+    <div class="gauge-label">{% if key == 'risk_appetite' %}风险偏好{% elif key == 'commodity_cycle' %}商品周期{% elif key == 'equity_sentiment' %}股市情绪{% elif key == 'volatility_stress' %}波动率压力{% endif %}</div>
+    <div class="gauge-sublabel">{% if key == 'risk_appetite' %}Risk Appetite{% elif key == 'commodity_cycle' %}Commodity Cycle{% elif key == 'equity_sentiment' %}Equity Sentiment{% elif key == 'volatility_stress' %}Volatility Stress{% endif %} &middot; {{ sc.label }}</div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="status-row">
+  {% set ra = scores.risk_appetite.value %}{% set es = scores.equity_sentiment.value %}{% set vs = scores.volatility_stress.value %}
+  {% if ra >= 1 and es >= 1 and vs <= 0 %}<span class="status-badge badge-risk-on">Consistent Risk-on</span>
+  {% elif ra <= -1 and es <= -1 and vs >= 1 %}<span class="status-badge badge-risk-off">Consistent Risk-off</span>
+  {% elif ra >= 1 and es <= -1 or ra <= -1 and es >= 1 %}<span class="status-badge badge-mixed">分化格局</span>
+  {% elif ra >= 1 or es >= 1 %}<span class="status-badge badge-risk-on">Partial Risk-on</span>
+  {% elif ra <= -1 or es <= -1 %}<span class="status-badge badge-risk-off">Partial Risk-off</span>
+  {% else %}<span class="status-badge badge-mixed">信号混合</span>{% endif %}
+</div>
+
+<div class="kpi-strip">
+  <div class="kpi-card" style="border-top-color:{% if volatility.vix_level_float > 30 %}#f85149{% elif volatility.vix_level_float > 20 %}#d29922{% else %}#3fb950{% endif %};">
+    <div class="kpi-label">VIX</div>
+    <div class="kpi-value {% if volatility.vix_level_float > 30 %}c-red{% elif volatility.vix_level_float > 20 %}c-yellow{% else %}c-green{% endif %}">{{ volatility.vix_level }}</div>
+    <div class="kpi-sub">5D Chg: <span class="kpi-chg" style="{% if volatility.vix_change_5d_float > 0 %}color:#f85149{% elif volatility.vix_change_5d_float < 0 %}color:#3fb950{% else %}color:#8b949e{% endif %}">{{ volatility.vix_change_5d }}</span></div>
+  </div>
+  <div class="kpi-card" style="border-top-color:{% if equity[0].ret > 0 %}#3fb950{% elif equity[0].ret < 0 %}#f85149{% else %}#8b949e{% endif %};">
+    <div class="kpi-label">CSI 300 沪深300</div>
+    <div class="kpi-value {% if equity[0].ret > 0 %}c-green{% elif equity[0].ret < 0 %}c-red{% else %}c-gray{% endif %}">{{ equity[0].ret_str }}</div>
+    <div class="kpi-sub">1D: <span class="kpi-chg {% if equity[0].ret_1d > 0 %}c-green{% elif equity[0].ret_1d < 0 %}c-red{% else %}c-gray{% endif %}">{{ equity[0].ret_1d_str }}</span> | 5D: <span class="kpi-chg {% if equity[0].ret_5d > 0 %}c-green{% elif equity[0].ret_5d < 0 %}c-red{% else %}c-gray{% endif %}">{{ equity[0].ret_5d_str }}</span></div>
+  </div>
+  <div class="kpi-card" style="border-top-color:{% if commodity[0].ret > 0 %}#3fb950{% elif commodity[0].ret < 0 %}#f85149{% else %}#8b949e{% endif %};">
+    <div class="kpi-label">GOLD 黄金</div>
+    <div class="kpi-value {% if commodity[0].ret > 0 %}c-green{% elif commodity[0].ret < 0 %}c-red{% else %}c-gray{% endif %}">{{ commodity[0].ret_str }}</div>
+    <div class="kpi-sub">1D: <span class="kpi-chg {% if commodity[0].ret_1d > 0 %}c-green{% elif commodity[0].ret_1d < 0 %}c-red{% else %}c-gray{% endif %}">{{ commodity[0].ret_1d_str }}</span> | 5D: <span class="kpi-chg {% if commodity[0].ret_5d > 0 %}c-green{% elif commodity[0].ret_5d < 0 %}c-red{% else %}c-gray{% endif %}">{{ commodity[0].ret_5d_str }}</span></div>
+  </div>
+  <div class="kpi-card" style="border-top-color:{% if dxy_ret > 0 %}#3fb950{% elif dxy_ret < 0 %}#f85149{% else %}#8b949e{% endif %};">
+    <div class="kpi-label">DXY 美元指数</div>
+    <div class="kpi-value {% if dxy_ret > 0 %}c-green{% elif dxy_ret < 0 %}c-red{% else %}c-gray{% endif %}">{{ dxy_ret_str }}</div>
+    <div class="kpi-sub">1D: <span class="kpi-chg {% if dxy_ret_1d > 0 %}c-green{% elif dxy_ret_1d < 0 %}c-red{% else %}c-gray{% endif %}">{{ dxy_ret_1d_str }}</span> | 5D: <span class="kpi-chg {% if dxy_ret_5d > 0 %}c-green{% elif dxy_ret_5d < 0 %}c-red{% else %}c-gray{% endif %}">{{ dxy_ret_5d_str }}</span></div>
+  </div>
+</div>
+
+{# ── Section 1: Narrative ───────────────────────────────────────────── #}
+<div class="section">
+  <div class="section-title"><span class="num">1</span> 今日市场主线</div>
+  {% set avg_tone = (scores.risk_appetite.value + scores.equity_sentiment.value) / 2 %}
+  <div class="narrative-card" style="border-left-color:{% if avg_tone > 0.5 %}#3fb950{% elif avg_tone < -0.5 %}#f85149{% else %}#8b949e{% endif %};">{{ narrative }}</div>
+</div>
+
+{# ── Section 2: Score Cards ─────────────────────────────────────────── #}
+<div class="section">
+  <div class="section-title"><span class="num">2</span> 核心评分卡片</div>
+
+  {% macro score_card(key, sc, score_history) %}
+    {% set glow_cls = '' %}{% if sc.value >= 2 %}{% set glow_cls = ' score-card-glow-pos2' %}{% elif sc.value <= -2 %}{% set glow_cls = ' score-card-glow-neg2' %}{% endif %}
+    {% if key == 'risk_appetite' %}{% set cn_label = '风险偏好' %}{% set en_label = 'Risk Appetite' %}
+    {% elif key == 'commodity_cycle' %}{% set cn_label = '商品周期' %}{% set en_label = 'Commodity Cycle' %}
+    {% elif key == 'equity_sentiment' %}{% set cn_label = '股市情绪' %}{% set en_label = 'Equity Sentiment' %}
+    {% elif key == 'volatility_stress' %}{% set cn_label = '波动率压力' %}{% set en_label = 'Volatility Stress' %}{% endif %}
+    {% set trend_dir = '稳定' %}{% set regime_label = '中性' %}{% set regime_days = 0 %}
+    {% if score_history %}{% set trend_dir = score_history.get_trend_direction(key) %}{% set regime_info = score_history.get_consecutive_regime_days(key) %}{% set regime_label = regime_info[0] %}{% set regime_days = regime_info[1] %}{% endif %}
+    {% set radar_keys = ['risk_appetite', 'commodity_cycle', 'equity_sentiment', 'volatility_stress'] %}
+    {% set radar_pts = [] %}{% for rk in radar_keys %}{% set rv = scores[rk].value %}{% set frac = ((rv + 2) / 4) | float %}{% if frac < 0 %}{% set frac = 0 %}{% endif %}{% if frac > 1 %}{% set frac = 1 %}{% endif %}{% set angle = loop.index0 * 90 %}{% set rad = (angle - 90) * 3.14159 / 180 %}{% set px = 50 + 35 * frac * (rad | cos) %}{% set py = 50 + 35 * frac * (rad | sin) %}{% set _ = radar_pts.append(px ~ ',' ~ py) %}{% endfor %}
+    <div class="score-card{{ glow_cls }}">
+      <div class="score-card-num" style="color:{{ score_color(sc.value) }};">{{ '%+d' | format(sc.value) }}</div>
+      <div class="score-card-label">{{ cn_label }}</div>
+      <div class="score-card-sublabel">{{ en_label }}</div>
+      <div class="score-card-radar">
+        <svg width="100" height="100" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="35" fill="none" stroke="#21262d" stroke-width="1"/>
+          <circle cx="50" cy="50" r="26" fill="none" stroke="#21262d" stroke-width="0.5" stroke-dasharray="2,2"/>
+          <circle cx="50" cy="50" r="17" fill="none" stroke="#21262d" stroke-width="0.5" stroke-dasharray="2,2"/>
+          <line x1="50" y1="15" x2="50" y2="85" stroke="#21262d" stroke-width="0.5"/>
+          <line x1="15" y1="50" x2="85" y2="50" stroke="#21262d" stroke-width="0.5"/>
+          <polygon points="{{ radar_pts | join(' ') }}" fill="{{ score_color(sc.value) }}" fill-opacity="0.18" stroke="{{ score_color(sc.value) }}" stroke-width="1.5"/>
+          {% for pt in radar_pts %}{% set coords = pt.split(',') %}<circle cx="{{ coords[0] }}" cy="{{ coords[1] }}" r="2.5" fill="{{ score_color(sc.value) }}"/>{% endfor %}
+          <text x="50" y="10" text-anchor="middle" font-size="7" fill="#6e7681">RA</text>
+          <text x="92" y="53" text-anchor="middle" font-size="7" fill="#6e7681">CC</text>
+          <text x="50" y="96" text-anchor="middle" font-size="7" fill="#6e7681">ES</text>
+          <text x="8" y="53" text-anchor="middle" font-size="7" fill="#6e7681">VS</text>
+        </svg>
+      </div>
+      <div class="score-card-desc">{{ sc.label }}</div>
+      <div class="score-card-trend">
+        {% if trend_dir == '上升' %}<span style="color:#3fb950;">&#x25B2; 上升</span>
+        {% elif trend_dir == '下降' %}<span style="color:#f85149;">&#x25BC; 下降</span>
+        {% else %}<span style="color:#8b949e;">&#x2192; 稳定</span>{% endif %}
+        {% if regime_days > 0 %}<span style="color:#6e7681;font-size:11px;">连续{{ regime_days }}天 {{ regime_label }}</span>{% endif %}
+      </div>
+    </div>
+  {% endmacro %}
+
+  <div class="score-cards">
+    {% for key, sc in scores.items() %}{{ score_card(key, sc, score_history) }}{% endfor %}
+  </div>
+</div>
+
+{# ── Section 3: Heatmap ─────────────────────────────────────────────── #}
+<div class="section">
+  <div class="section-title"><span class="num">3</span> 跨资产热力图</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
+    <span style="font-size:11px;color:#8b949e;margin-right:4px;">涨跌色阶:</span>
+    <span style="display:inline-block;padding:2px 10px;border-radius:3px;font-size:11px;font-weight:600;background:#1a7f37;color:#fff;">强涨 &gt;3%</span>
+    <span style="display:inline-block;padding:2px 10px;border-radius:3px;font-size:11px;font-weight:600;background:#238636;color:#fff;">中涨 1-3%</span>
+    <span style="display:inline-block;padding:2px 10px;border-radius:3px;font-size:11px;font-weight:600;background:rgba(46,160,67,0.5);color:#c9d1d9;">弱涨 0-1%</span>
+    <span style="display:inline-block;padding:2px 10px;border-radius:3px;font-size:11px;font-weight:600;background:#21262d;color:#8b949e;">平盘</span>
+    <span style="display:inline-block;padding:2px 10px;border-radius:3px;font-size:11px;font-weight:600;background:rgba(218,54,51,0.5);color:#c9d1d9;">弱跌 0~-1%</span>
+    <span style="display:inline-block;padding:2px 10px;border-radius:3px;font-size:11px;font-weight:600;background:#da3633;color:#fff;">中跌 -1~-3%</span>
+    <span style="display:inline-block;padding:2px 10px;border-radius:3px;font-size:11px;font-weight:600;background:#b62324;color:#fff;">强跌 &lt;-3%</span>
+  </div>
+  {% for group in heatmap_data %}
+  {% set sector_rets = group.entries | map(attribute='ret') | reject('none') | list %}
+  {% set sector_avg = (sector_rets | sum) / (sector_rets | length) if sector_rets | length > 0 else 0 %}
+  {% set best_entry = group.entries | sort(attribute='ret', reverse=true) | first %}
+  {% set worst_entry = group.entries | sort(attribute='ret') | first %}
+  <div class="heatmap-sector">
+    <div class="heatmap-group-title">
+      <span class="sector-badge">{{ group.sector }}</span>
+      <span style="font-size:11px;color:#8b949e;">{{ group.entries | length }} 个品种</span>
+      {% if sector_avg != 0 %}<span class="sector-avg {% if sector_avg > 0 %}c-green{% elif sector_avg < 0 %}c-red{% else %}c-gray{% endif %}">均值 {{ '%+.2f%%' | format(sector_avg * 100) }}</span>{% endif %}
+    </div>
+    <div class="heatmap-row">
+      {% for item in group["entries"] %}
+      {% set ret = item.ret %}{% set is_best = (item.name == best_entry.name and group.entries | length > 1) %}{% set is_worst = (item.name == worst_entry.name and group.entries | length > 1 and best_entry.name != worst_entry.name) %}
+      {% if ret is none or ret == 0 %}<div class="heatmap-cell bg-neutral-cell{% if is_best %} is-best{% endif %}{% if is_worst %} is-worst{% endif %}">
+      {% elif ret > 0.03 %}<div class="heatmap-cell bg-strong-up{% if is_best %} is-best{% endif %}{% if is_worst %} is-worst{% endif %}">
+      {% elif ret > 0.01 %}<div class="heatmap-cell bg-mid-up{% if is_best %} is-best{% endif %}{% if is_worst %} is-worst{% endif %}">
+      {% elif ret > 0 %}<div class="heatmap-cell bg-weak-up{% if is_best %} is-best{% endif %}{% if is_worst %} is-worst{% endif %}">
+      {% elif ret < -0.03 %}<div class="heatmap-cell bg-strong-down{% if is_best %} is-best{% endif %}{% if is_worst %} is-worst{% endif %}">
+      {% elif ret < -0.01 %}<div class="heatmap-cell bg-mid-down{% if is_best %} is-best{% endif %}{% if is_worst %} is-worst{% endif %}">
+      {% elif ret < 0 %}<div class="heatmap-cell bg-weak-down{% if is_best %} is-best{% endif %}{% if is_worst %} is-worst{% endif %}">
+      {% else %}<div class="heatmap-cell bg-neutral-cell{% if is_best %} is-best{% endif %}{% if is_worst %} is-worst{% endif %}">{% endif %}
+        {% if is_best %}<span class="extreme-tag tag-best">BEST</span>{% endif %}{% if is_worst %}<span class="extreme-tag tag-worst">WORST</span>{% endif %}
+        <span class="asset-name">{{ item.name }}</span><span class="asset-ret">{{ item.ret_str }}</span>
+        <span class="asset-ret-sub">5D:{{ item.ret_5d_str }} 20D:{{ item.ret_20d_str }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{# ── Section 4: Sector Overview ─────────────────────────────────────── #}
+{% if sector_summary %}
+<div class="section">
+  <div class="section-title"><span class="num">4</span> 板块概览</div>
+  <table class="sector-tbl">
+    <thead><tr><th style="width:14%">板块</th><th style="width:8%">品种数</th><th style="width:14%">平均涨跌</th><th style="width:18%">上涨占比</th><th style="width:16%">最强品种</th><th style="width:16%">最弱品种</th></tr></thead>
+    <tbody>
+      {% for sec in sector_summary %}
+      <tr>
+        <td class="sector-name">{{ sec.sector }}</td>
+        <td>{{ sec.count }}</td>
+        <td class="{{ sec.ret_color }}" style="font-weight:700;font-size:15px">{{ sec.avg_return_str }}</td>
+        <td><span class="breadth-bar" style="width:{{ (sec.breadth_val * 60) | int }}px;{% if sec.breadth_val > 0.6 %}background:#3fb950{% elif sec.breadth_val < 0.4 %}background:#f85149{% else %}background:#8b949e{% endif %}"></span><span style="font-weight:500;">{{ sec.breadth_str }}</span></td>
+        <td><span class="best-name">{{ sec.strongest_name }}</span> <span class="{{ sec.strongest_color }}" style="font-weight:600;margin-left:4px;font-size:12px">{{ sec.strongest_ret_str }}</span></td>
+        <td><span class="worst-name">{{ sec.weakest_name }}</span> <span class="{{ sec.weakest_color }}" style="font-weight:600;margin-left:4px;font-size:12px">{{ sec.weakest_ret_str }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{# ── Section 5: Anomaly Alerts ──────────────────────────────────────── #}
+<div class="section">
+  <div class="section-title"><span class="num">5</span> 异动预警</div>
+  {% if anomalies %}
+    {% set alerts = anomalies | selectattr('severity', 'equalto', 'alert') | list %}{% set warnings = anomalies | selectattr('severity', 'equalto', 'warning') | list %}
+    {% if alerts %}<div class="mb-12">{% for a in alerts %}<div class="alert-card"><span class="alert-icon">{% if a.anomaly_type == 'new_high' %}&#x1F4C8;{% elif a.anomaly_type == 'new_low' %}&#x1F4C9;{% elif a.anomaly_type == 'vix_spike' %}&#x26A0;{% else %}&#x1F6A8;{% endif %}</span><div><div class="alert-severity">ALERT</div><div class="alert-text"><strong>{{ a.asset_name }}</strong> {{ a.description }}</div></div></div>{% endfor %}</div>{% endif %}
+    {% if warnings %}<div>{% for a in warnings %}<div class="warning-item"><span class="warn-icon">{% if a.anomaly_type == 'new_high' %}&#x2197;{% elif a.anomaly_type == 'new_low' %}&#x2198;{% elif a.anomaly_type == 'volume_spike' %}&#x1F4CA;{% else %}&#x26A0;{% endif %}</span><div class="warn-text"><strong>{{ a.asset_name }}</strong> {{ a.description }}</div></div>{% endfor %}</div>{% endif %}
+  {% else %}<div class="no-anomaly">今日无显著异动。</div>{% endif %}
+</div>
+
+{# ── Section 6: Commodity ───────────────────────────────────────────── #}
+<div class="section">
+  <div class="section-title"><span class="num">6</span> 商品市场</div>
+  <table class="data-tbl"><thead><tr><th>品种</th><th>日涨跌</th><th>5日涨跌</th><th>20日涨跌</th></tr></thead>
+    <tbody>{% for item in commodity %}<tr><td style="font-weight:500;color:#e1e4e8">{{ item.name }}</td><td class="{{ item.color_1d }}" style="font-weight:600;font-size:14px">{{ item.ret_1d_str }}</td><td class="{{ item.color_5d }}" style="font-weight:600;font-size:14px">{{ item.ret_5d_str }}</td><td class="{{ item.color_20d }}" style="font-weight:600;font-size:14px">{{ item.ret_20d_str }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+
+{# ── Section 7: Equity ──────────────────────────────────────────────── #}
+<div class="section">
+  <div class="section-title"><span class="num">7</span> 股市风险偏好</div>
+  <table class="data-tbl"><thead><tr><th>指数</th><th>日涨跌</th><th>5日涨跌</th><th>20日涨跌</th></tr></thead>
+    <tbody>{% for item in equity %}<tr><td style="font-weight:500;color:#e1e4e8">{{ item.name }}</td><td class="{{ item.color_1d }}" style="font-weight:600;font-size:14px">{{ item.ret_1d_str }}</td><td class="{{ item.color_5d }}" style="font-weight:600;font-size:14px">{{ item.ret_5d_str }}</td><td class="{{ item.color_20d }}" style="font-weight:600;font-size:14px">{{ item.ret_20d_str }}</td></tr>{% endfor %}</tbody>
+  </table>
+</div>
+
+{# ── Section 8: Volatility ──────────────────────────────────────────── #}
+<div class="section">
+  <div class="section-title"><span class="num">8</span> 波动率与期权状态</div>
+  <table class="data-tbl">
+    <thead><tr><th>指标</th><th>当前值</th><th>5日变化</th></tr></thead>
+    <tbody>
+      <tr><td style="font-weight:500;color:#e1e4e8">VIX</td><td>{{ volatility.vix_level }}</td><td style="{% if volatility.vix_change_5d_float > 0 %}color:#f85149{% elif volatility.vix_change_5d_float < 0 %}color:#3fb950{% else %}color:#8b949e{% endif %}">{{ volatility.vix_change_5d }}</td></tr>
+      <tr><td style="font-weight:500;color:#e1e4e8">中国期权IV</td><td>{{ volatility.china_iv }}</td><td style="{% if volatility.china_iv_change_5d_float > 0 %}color:#f85149{% elif volatility.china_iv_change_5d_float < 0 %}color:#3fb950{% else %}color:#8b949e{% endif %}">{{ volatility.china_iv_change_5d }}</td></tr>
+      <tr><td style="font-weight:500;color:#e1e4e8">商品期权IV</td><td>{{ volatility.commodity_iv }}</td><td style="{% if volatility.commodity_iv_change_5d_float > 0 %}color:#f85149{% elif volatility.commodity_iv_change_5d_float < 0 %}color:#3fb950{% else %}color:#8b949e{% endif %}">{{ volatility.commodity_iv_change_5d }}</td></tr>
+      <tr><td style="font-weight:500;color:#e1e4e8">股指已实现波动率分位</td><td colspan="2">{{ volatility.equity_rv_pct }}</td></tr>
+      <tr><td style="font-weight:500;color:#e1e4e8">商品已实现波动率分位</td><td colspan="2">{{ volatility.commodity_rv_pct }}</td></tr>
+    </tbody>
+  </table>
+</div>
+
+{# ── Section 9: Cross-Asset ─────────────────────────────────────────── #}
+<div class="section">
+  <div class="section-title"><span class="num">9</span> 跨资产一致性判断</div>
+  <div class="cross-card">{{ cross_asset }}</div>
+  {% if sector_summary %}<div class="mt-16"><table class="data-tbl"><thead><tr><th>板块</th><th>平均收益</th><th>平均波动率</th><th>上涨占比</th><th>品种数</th></tr></thead><tbody>{% for sec in sector_summary %}<tr><td style="font-weight:500;color:#e1e4e8">{{ sec.sector }}</td><td class="{{ sec.ret_color }}" style="font-weight:600">{{ sec.avg_return_str }}</td><td>{{ sec.avg_vol_str }}</td><td>{{ sec.breadth_str }}</td><td>{{ sec.count }}</td></tr>{% endfor %}</tbody></table></div>{% endif %}
+</div>
+
+{# ── Section 10: Score Trend ────────────────────────────────────────── #}
+{% if trend_data and trend_data|length >= 3 %}
+<div class="section">
+  <div class="section-title"><span class="num">10</span> 评分趋势</div>
+  <table class="trend-tbl">
+    <thead><tr><th>日期</th><th>Risk Appetite</th><th>Commodity</th><th>Equity</th><th>Volatility</th></tr></thead>
+    <tbody>
+      {% for row in trend_data %}<tr><td>{{ row.date }}</td>{% for col in ['risk_appetite', 'commodity_cycle', 'equity_sentiment', 'volatility_stress'] %}<td><span style="font-weight:700;font-size:16px;{% if row[col] >= 2 %}color:#3fb950{% elif row[col] == 1 %}color:#56d364{% elif row[col] == 0 %}color:#8b949e{% elif row[col] == -1 %}color:#ff7b72{% else %}color:#f85149{% endif %}">{{ '%+d' | format(row[col]) }}</span>{% if row.trend %}<span class="trend-arrow {% if row.trend[col] == '上升' %}trend-up{% elif row.trend[col] == '下降' %}trend-down{% else %}trend-flat{% endif %}">{% if row.trend[col] == '上升' %}&#x25B2;{% elif row.trend[col] == '下降' %}&#x25BC;{% else %}&#x25CF;{% endif %}</span>{% endif %}</td>{% endfor %}</tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% elif trend_data %}
+<div class="section">
+  <div class="section-title"><span class="num">10</span> 评分趋势</div>
+  <div style="color:#8b949e;font-size:14px;padding:12px 0;">评分历史数据不足，趋势分析将在积累 3 个交易日数据后呈现。</div>
+</div>
+{% endif %}
+
+{# ── Section 11: Watchlist ──────────────────────────────────────────── #}
+<div class="section">
+  <div class="section-title"><span class="num">{% if trend_data %}11{% else %}10{% endif %}</span> 明日关注变量</div>
+  {% for item in watchlist_items %}
+  <div class="watch-item">
+    <span class="watch-tag {% if item.type == 'data' %}tag-data{% elif item.type == 'tech' %}tag-tech{% elif item.type == 'risk' %}tag-risk{% else %}tag-general{% endif %}">{% if item.type == 'data' %}[数据]{% elif item.type == 'tech' %}[技术]{% elif item.type == 'risk' %}[风险]{% else %}[关注]{% endif %}</span>
+    {{ item.text }}
+  </div>
+  {% endfor %}
+</div>
+
+<div class="footer">
+  <div>本报告由 High-Vol Asset Market Monitor 自动生成，仅供参考，不构成投资建议。</div>
+  <div>报告生成时间: {{ generated_at }} | 数据截至: {{ date_str }}</div>
+</div>
+
+</div>
+</body>
+</html>

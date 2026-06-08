@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}{{ asset_name }} — HV Monitor{% endblock %}
+
+{% block content %}
+<!-- ═══ Asset Header ═══ -->
+<div class="asset-header">
+  <div>
+    <div class="asset-header-name">{{ asset_name }}</div>
+    <div class="asset-header-meta">
+      {{ symbol }} · {{ asset_meta.sector or '' }} · {{ asset_meta.asset_class or '' }}
+    </div>
+  </div>
+  {% if asset_meta.close %}
+  <div class="asset-header-price {% if asset_meta.ret_1d and asset_meta.ret_1d > 0 %}c-green{% elif asset_meta.ret_1d and asset_meta.ret_1d < 0 %}c-red{% else %}c-white{% endif %}">
+    {{ '%.2f' | format(asset_meta.close) }}
+    {% if asset_meta.ret_1d is not none %}
+    <span style="font-size:16px;margin-left:8px;">{{ '%+.2f' | format(asset_meta.ret_1d * 100) }}%</span>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- ═══ Candlestick Chart ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">1</span> K线图</div>
+  <div class="chart-candlestick" id="candlestick-chart"></div>
+</div>
+
+<!-- ═══ Key Indicators ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">2</span> 关键指标</div>
+  <div class="kpi-strip">
+    {% if asset_meta.ret_1d is not none %}
+    <div class="kpi-card">
+      <div class="kpi-label">1D Return</div>
+      <div class="kpi-value {% if asset_meta.ret_1d > 0 %}c-green{% elif asset_meta.ret_1d < 0 %}c-red{% else %}c-gray{% endif %}">
+        {{ '%+.2f' | format(asset_meta.ret_1d * 100) }}%
+      </div>
+    </div>
+    {% endif %}
+    {% if asset_meta.ret_20d is not none %}
+    <div class="kpi-card">
+      <div class="kpi-label">20D Return</div>
+      <div class="kpi-value {% if asset_meta.ret_20d > 0 %}c-green{% elif asset_meta.ret_20d < 0 %}c-red{% else %}c-gray{% endif %}">
+        {{ '%+.2f' | format(asset_meta.ret_20d * 100) }}%
+      </div>
+    </div>
+    {% endif %}
+    <div class="kpi-card">
+      <div class="kpi-label">Close</div>
+      <div class="kpi-value c-white">{{ '%.2f' | format(asset_meta.close) }}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Asset</div>
+      <div class="kpi-value c-blue" style="font-size:18px;">{{ symbol }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Asset Return Ranking ═══ -->
+<div class="section">
+  <div class="section-title"><span class="num">3</span> 返回数据</div>
+  <div id="ret-chart" style="width:100%;height:300px;"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+var assetData = {{ asset_json | safe }};
+
+if (assetData.dates && assetData.dates.length > 0) {
+    // Candlestick chart
+    createCandlestickChart('candlestick-chart', assetData);
+
+    // Return line chart (if ret_1d available)
+    if (assetData.ret_1d) {
+        var retDom = document.getElementById('ret-chart');
+        if (retDom) {
+            var retChart = echarts.init(retDom);
+            retChart.setOption({
+                ...DARK_THEME,
+                tooltip: {
+                    ...DARK_THEME.tooltip,
+                    trigger: 'axis',
+                    formatter: function(params) {
+                        var p = params[0];
+                        return p.name + '<br/>日收益: ' + formatPct(p.value / 100);
+                    },
+                },
+                grid: { left: 50, right: 20, top: 20, bottom: 40 },
+                xAxis: {
+                    type: 'category',
+                    data: assetData.dates,
+                    axisLabel: { color: '#8b949e', fontSize: 11 },
+                    axisLine: { lineStyle: { color: '#30363d' } },
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: {
+                        color: '#8b949e',
+                        formatter: function(v) { return (v).toFixed(1) + '%'; },
+                    },
+                    splitLine: { lineStyle: { color: '#21262d' } },
+                },
+                dataZoom: [{ type: 'inside' }],
+                series: [{
+                    type: 'bar',
+                    data: assetData.ret_1d.map(function(v, i) {
+                        var val = (v * 100);
+                        return {
+                            value: val,
+                            itemStyle: { color: val >= 0 ? '#3fb950' : '#f85149' },
+                        };
+                    }),
+                }],
+            });
+        }
+    }
+}
+
+// Resize
+window.addEventListener('resize', function() {
+    document.querySelectorAll('[id]').forEach(function(el) {
+        var instance = echarts.getInstanceByDom(el);
+        if (instance) instance.resize();
+    });
+});
+
+// Date picker
+initDatePicker(function(dateStr) {
+    window.location.href = '/daily/' + dateStr;
+});
+</script>
+{% endblock %}

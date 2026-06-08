@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}High-Vol Monitor{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+<script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+{% block head %}{% endblock %}
+</head>
+<body>
+
+<!-- ═══ Top Navigation ═══ -->
+<nav class="top-nav">
+  <div class="nav-logo"><span>HV</span> Monitor</div>
+  <div class="nav-links">
+    <a href="/" class="nav-link {% if request.endpoint == 'pages.dashboard' %}active{% endif %}">Dashboard</a>
+    <a href="/daily" class="nav-link {% if request.endpoint == 'pages.daily_report' %}active{% endif %}">Daily Report</a>
+    <a href="/scores" class="nav-link {% if request.endpoint == 'pages.score_history_view' %}active{% endif %}">Score History</a>
+  </div>
+  <div class="nav-date">
+    <label for="date-picker">Date:</label>
+    <select id="date-picker">
+      {% for d in available_dates %}
+      <option value="{{ d }}" {% if d == date_str %}selected{% endif %}>{{ d }}</option>
+      {% endfor %}
+    </select>
+  </div>
+</nav>
+
+<!-- ═══ Main Layout ═══ -->
+<div class="main-container">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-title">Assets</div>
+    <div id="sidebar-assets">
+      <!-- Populated by JS on load -->
+      <div style="padding:12px 16px;color:#484f58;font-size:12px;">Loading...</div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="content">
+    {% block content %}{% endblock %}
+
+    <div class="footer">
+      <div>本报告由 High-Vol Asset Market Monitor 自动生成，仅供参考，不构成投资建议。</div>
+      <div>报告生成时间: {{ generated_at }}{% if date_str %} | 数据截至: {{ date_str }}{% endif %}</div>
+    </div>
+  </main>
+</div>
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script>
+// Populate sidebar with assets
+(async function() {
+    const data = await fetchJSON('/api/assets');
+    if (!data || !data.assets) return;
+    const container = document.getElementById('sidebar-assets');
+
+    // Group by sector
+    const groups = {};
+    data.assets.forEach(a => {
+        const sector = a.sector || a.asset_class || 'Other';
+        if (!groups[sector]) groups[sector] = [];
+        groups[sector].push(a);
+    });
+
+    let html = '';
+    for (const [sector, assets] of Object.entries(groups)) {
+        html += `<div class="sidebar-sector">`;
+        html += `<div class="sidebar-sector-name">${sector}</div>`;
+        assets.forEach(a => {
+            html += `<a href="/asset/${a.asset}" class="sidebar-asset">${a.asset_name || a.asset}</a>`;
+        });
+        html += `</div>`;
+    }
+    container.innerHTML = html;
+})();
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

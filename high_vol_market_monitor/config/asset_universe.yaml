@@ -1,0 +1,120 @@
+# ============================================================
+# High-Vol Asset Market Monitor — Asset Universe Configuration
+# ============================================================
+
+commodities:
+  precious_metals:
+    - symbol: AU
+      name: 沪金
+      exchange: SHFE
+    - symbol: AG
+      name: 沪银
+      exchange: SHFE
+    - symbol: GOLD
+      name: 伦敦金
+      exchange: LBMA
+    - symbol: SILVER
+      name: 伦敦银
+      exchange: LBMA
+
+  energy:
+    - symbol: SC
+      name: 原油(INE)
+      exchange: INE
+    - symbol: WTI
+      name: WTI原油
+      exchange: NYMEX
+    - symbol: BRENT
+      name: 布伦特原油
+      exchange: ICE
+
+  industrial_metals:
+    - symbol: CU
+      name: 沪铜
+      exchange: SHFE
+    - symbol: AL
+      name: 沪铝
+      exchange: SHFE
+
+  black_commodities:
+    - symbol: RB
+      name: 螺纹钢
+      exchange: SHFE
+    - symbol: HC
+      name: 热卷
+      exchange: SHFE
+    - symbol: I
+      name: 铁矿石
+      exchange: DCE
+    - symbol: J
+      name: 焦炭
+      exchange: DCE
+    - symbol: JM
+      name: 焦煤
+      exchange: DCE
+
+  agriculture:
+    - symbol: M
+      name: 豆粕
+      exchange: DCE
+    - symbol: Y
+      name: 豆油
+      exchange: DCE
+    - symbol: C
+      name: 玉米
+      exchange: DCE
+
+equity:
+  china:
+    - symbol: CSI300
+      name: 沪深300
+      exchange: SSE
+    - symbol: CSI500
+      name: 中证500
+      exchange: SSE
+    - symbol: CHINEXT
+      name: 创业板指
+      exchange: SZSE
+
+  hongkong:
+    - symbol: HSTECH
+      name: 恒生科技
+      exchange: HKEX
+    - symbol: HSI
+      name: 恒生指数
+      exchange: HKEX
+
+  us:
+    - symbol: NASDAQ
+      name: 纳斯达克
+      exchange: NASDAQ
+    - symbol: SP500
+      name: 标普500
+      exchange: NYSE
+
+volatility:
+  - symbol: VIX
+    name: VIX恐慌指数
+    exchange: CBOE
+  - symbol: CHINA_OPTION_IV
+    name: 中国期权隐含波动率
+    exchange: SSE
+  - symbol: COMMODITY_OPTION_IV
+    name: 商品期权隐含波动率
+    exchange: SHFE
+
+fx:
+  - symbol: DXY
+    name: 美元指数
+    exchange: ICE
+  - symbol: USDCNH
+    name: 美元兑离岸人民币
+    exchange: FX
+
+rates:
+  - symbol: US10Y
+    name: 美国10年期国债收益率
+    exchange: CBOE
+  - symbol: CN10Y
+    name: 中国10年期国债收益率
+    exchange: CFI

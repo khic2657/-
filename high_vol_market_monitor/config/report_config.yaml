@@ -1,0 +1,32 @@
+# ============================================================
+# Report Configuration
+# ============================================================
+
+daily_report:
+  output_dir: data/reports
+  filename_pattern: "daily_market_report_{date}.md"
+  language: zh-CN
+  style: professional
+
+  sections:
+    - market_narrative
+    - scoring_table
+    - commodity_market
+    - equity_sentiment
+    - volatility_state
+    - anomaly_ranking
+    - cross_asset_consistency
+    - watchlist
+
+  max_narrative_sentences: 5
+  include_figures: true
+  figure_dir: data/figures
+
+scoring:
+  scale: [-2, -1, 0, 1, 2]
+  labels:
+    -2: 极度负面
+    -1: 偏负面
+    0: 中性
+    1: 偏正面
+    2: 极度正面
